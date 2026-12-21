@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException, Query
+from typing import Literal
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from extractor import VidsrcExtractor
 import uvicorn
@@ -410,18 +411,22 @@ HTML_DOCS = """
 def root():
     return HTML_DOCS
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 @app.get("/extract")
 def extract(
     id: str,
-    type: str = Query("movie", enum=["movie", "tv", "anime"]),
-    season: str = None,
-    episode: str = None,
-    lang: str = "sub"
+    type: Literal["movie", "tv", "anime"] = "movie",
+    season: str | None = None,
+    episode: str | None = None,
+    lang: Literal["sub", "dub"] = "sub",
 ):
     try:
         is_tv = type == "tv"
         is_anime = type == "anime"
-        
+
         result = extractor.get_stream(
             id=id,
             is_tv=is_tv,
@@ -430,10 +435,10 @@ def extract(
             episode=episode,
             sub_or_dub=lang
         )
-        
+
         if not result:
             raise HTTPException(status_code=404, detail="Could not extract sources")
-            
+
         return result
     except FastAPIHTTPException:
         raise
